@@ -1,0 +1,53 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+# Holds a new or updated `undated` Renovate PR (GHCR, Quay, OCI charts: no
+# release date) by setting its `undated-age` status to pending at once.
+#
+# The Renovate workflow in ansasi/.github sets that status before each run and
+# turns it green once the PR's newest commit is 7 days old; Renovate merges only
+# when every check is green. But when Renovate automerges a branch it restarts
+# the repository in the same run, and a PR it opened minutes earlier had no
+# status yet, so it could be merged as soon as CI passed (homelab #437, 2026-11-27).
+# This closes that gap: while this job runs it is itself a pending check, and it
+# leaves the pending status behind before it ends.
+name: undated hold
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+
+permissions: {}
+
+jobs:
+  hold:
+    name: hold undated PR
+    if: startsWith(github.head_ref, 'renovate/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      statuses: write
+      pull-requests: read
+    steps:
+      - name: Set undated-age to pending
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          # Fresh labels: Renovate adds them right after it opens the PR.
+          if ! gh api "repos/$REPO/issues/$NUMBER/labels" --jq '.[].name' | grep -qx undated; then
+            echo "Not undated, nothing to hold"
+            exit 0
+          fi
+          current=$(gh api "repos/$REPO/commits/$SHA/status" \
+            --jq '[.statuses[] | select(.context == "undated-age") | .state][0] // ""')
+          if [ -n "$current" ]; then
+            echo "undated-age is already $current on ${SHA:0:7}"
+            exit 0
+          fi
+          gh api -X POST "repos/$REPO/statuses/$SHA" --silent \
+            -f state=pending -f context=undated-age \
+            -f description="Held: the Renovate workflow sets the 7-day wait on its next run"
+          echo "undated-age set to pending on ${SHA:0:7}"
