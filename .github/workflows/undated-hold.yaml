@@ -1,7 +1,7 @@
 ---
 # yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
-# Sets `undated-age` to pending on new undated Renovate PRs, so Renovate can't
-# merge them before the 7-day wait starts (homelab #437). See ansasi/.github.
+# Holds new undated Renovate PRs until the 7-day wait starts; the logic lives in
+# ansasi/.github (homelab #437).
 name: undated hold
 
 on:
@@ -12,34 +12,8 @@ permissions: {}
 
 jobs:
   hold:
-    name: hold undated PR
     if: startsWith(github.head_ref, 'renovate/')
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
     permissions:
       statuses: write
       pull-requests: read
-    steps:
-      - name: Set undated-age to pending
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          NUMBER: ${{ github.event.pull_request.number }}
-          SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          # Labels are read fresh: Renovate adds them after opening the PR.
-          if ! gh api "repos/$REPO/issues/$NUMBER/labels" --jq '.[].name' | grep -qx undated; then
-            echo "Not undated, nothing to hold"
-            exit 0
-          fi
-          current=$(gh api "repos/$REPO/commits/$SHA/status" \
-            --jq '[.statuses[] | select(.context == "undated-age") | .state][0] // ""')
-          if [ -n "$current" ]; then
-            echo "undated-age is already $current on ${SHA:0:7}"
-            exit 0
-          fi
-          gh api -X POST "repos/$REPO/statuses/$SHA" --silent \
-            -f state=pending -f context=undated-age \
-            -f description="Held: the Renovate workflow sets the 7-day wait on its next run"
-          echo "undated-age set to pending on ${SHA:0:7}"
+    uses: ansasi/.github/.github/workflows/undated-hold.yaml@db9d792d9c02c607d18cead37ad1dbae11d25ad3
