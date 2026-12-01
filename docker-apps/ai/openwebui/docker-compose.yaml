@@ -6,7 +6,8 @@ networks:
 services:
   openwebui:
     container_name: openwebui
-    image: ghcr.io/open-webui/open-webui:v0.12.5 # Use ghcr.io/open-webui/open-webui:cuda for NVIDIA GPUs
+    # The same image as ghcr.io/open-webui/open-webui:v0.12.5; Docker Hub gives Renovate release dates.
+    image: openwebui/open-webui:0.12.5 # Use openwebui/open-webui:cuda for NVIDIA GPUs
     # # Use this for NVIDIA GPUs
     # deploy:
     #   resources:
