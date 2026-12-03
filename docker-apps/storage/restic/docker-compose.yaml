@@ -15,9 +15,11 @@
 #   under it (default: all of /data).
 # - RESTIC_REPOSITORY is any restic repository; for S3 (AWS or QuObjects) also
 #   AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY. A missing repository is
-#   created on start. RESTIC_SKIP_INIT_CHECK=true lets the containers start
-#   while it is unreachable (a NAS that is off), instead of restarting in a
-#   loop.
+#   created when backup starts; prune and check never create one
+#   (SKIP_INIT), as three containers starting together would each write
+#   their own config and key, leaving a repository none can open.
+#   RESTIC_SKIP_INIT_CHECK=true lets the containers start while it is
+#   unreachable (a NAS that is off), instead of restarting in a loop.
 # - backup forgets old snapshots after each run (RESTIC_FORGET_ARGS); prune
 #   frees their data on its own schedule; check verifies the repository.
 #   Schedules are resticker's six-field cron (seconds first); give each its
@@ -65,6 +67,7 @@ services:
     environment:
       <<: *restic-env
       PRUNE_CRON: "${RESTIC_PRUNE_CRON:-0 0 4 * * *}"
+      SKIP_INIT: "true"
       RESTIC_PRUNE_ARGS: "${RESTIC_PRUNE_ARGS:-}"
     restart: unless-stopped
     security_opt:
@@ -77,6 +80,7 @@ services:
     environment:
       <<: *restic-env
       CHECK_CRON: "${RESTIC_CHECK_CRON:-0 15 5 * * *}"
+      SKIP_INIT: "true"
       RESTIC_CHECK_ARGS: "${RESTIC_CHECK_ARGS:---read-data-subset=10%}"
     restart: unless-stopped
     security_opt:
