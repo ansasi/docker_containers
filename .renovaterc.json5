@@ -20,6 +20,12 @@
       allowedVersions: "/^\\d{1,2}\\.\\d+\\.\\d+(?:ubu\\d+)?(?:-ls\\d+)?$/"
     },
     {
+      description: "Hermes moved from date tags (v2026.9.24) to SemVer (v0.22.0+): ignore the old date tags",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["nousresearch/hermes-agent"],
+      allowedVersions: "/^v(0|[1-9][0-9]?)\\.[0-9]+\\.[0-9]+$/"
+    },
+    {
       description: "Require manual database major-version migrations",
       matchDatasources: ["docker"],
       matchPackageNames: [
