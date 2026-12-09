@@ -57,3 +57,9 @@ All compose files in `docker-apps` are checked in the `compose-lint` workflow.
 The workflow runs `docker compose config --quiet` for each `docker-compose.yaml`
 on every pull request, every push to `master`, and manual runs. This validates
 and resolves each Compose model, but does not pull images or start containers.
+
+The `Secret Scan` workflow runs [gitleaks](https://github.com/gitleaks/gitleaks)
+on the commits each pull request adds and fails when one holds something that
+looks like a token, password or private key; values are redacted in its log.
+The same check runs before each commit with [pre-commit](https://pre-commit.com/):
+install pre-commit once, then run `pre-commit install` in your clone.
