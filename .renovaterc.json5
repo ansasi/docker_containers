@@ -26,6 +26,12 @@
       allowedVersions: "/^v(0|[1-9][0-9]?)\\.[0-9]+\\.[0-9]+$/"
     },
     {
+      description: "Hermes: the Compose image and the bubblewrap Dockerfile's FROM in one PR, so they stay equal",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["nousresearch/hermes-agent"],
+      groupName: "hermes"
+    },
+    {
       description: "Require manual database major-version migrations",
       matchDatasources: ["docker"],
       matchPackageNames: [
