@@ -14,8 +14,7 @@
 # individually and sets these for you.
 #
 # No host ports are published — each agent is reached only through Traefik:
-#   - dashboard   -> hermes-${HERMES_INSTANCE}.${DOMAIN}     (port 9119)
-#   - Webapp      -> hermes-${HERMES_INSTANCE}-app.${DOMAIN} (port 9120, once enabled)
+#   - Webapp      -> hermes-${HERMES_INSTANCE}.${DOMAIN} (port 9120, once enabled)
 #   - gateway API -> port 8642, disabled by default (see the labels block for
 #     what it's for and how to enable it)
 networks:
@@ -25,10 +24,12 @@ networks:
 services:
   hermes:
     container_name: hermes-${HERMES_INSTANCE}
-    image: nousresearch/hermes-agent:v0.23.6@sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b
+    image: nousresearch/hermes-agent:v1.0.0@sha256:0e964bd756f03328d591d12e5457259fdc494f014defc800dfe36798f9d392a8
     command: gateway run
     environment:
-      HERMES_DASHBOARD: "1"
+      # The Webapp's sign-in (Hermes keeps the dashboard's variable names).
+      # HERMES_DASHBOARD=1, the old dashboard on port 9119, is left out: it is
+      # deprecated since v1.0.0 and the Webapp replaces it.
       HERMES_DASHBOARD_BASIC_AUTH_USERNAME: "${HERMES_DASHBOARD_BASIC_AUTH_USERNAME}"
       HERMES_DASHBOARD_BASIC_AUTH_PASSWORD: "${HERMES_DASHBOARD_BASIC_AUTH_PASSWORD}"
       HERMES_DASHBOARD_BASIC_AUTH_SECRET: "${HERMES_DASHBOARD_BASIC_AUTH_SECRET}"
@@ -44,34 +45,26 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=proxy
-      # --- dashboard (port 9119) ---
-      - traefik.http.routers.hermes-${HERMES_INSTANCE}-dash.entrypoints=http
-      - traefik.http.routers.hermes-${HERMES_INSTANCE}-dash.rule=Host(`hermes-${HERMES_INSTANCE}.${DOMAIN}`)
-      - traefik.http.routers.hermes-${HERMES_INSTANCE}-dash-secure.entrypoints=https
-      - traefik.http.routers.hermes-${HERMES_INSTANCE}-dash-secure.rule=Host(`hermes-${HERMES_INSTANCE}.${DOMAIN}`)
-      - traefik.http.routers.hermes-${HERMES_INSTANCE}-dash-secure.tls=true
-      - traefik.http.routers.hermes-${HERMES_INSTANCE}-dash-secure.tls.certresolver=cloudflare
-      - traefik.http.routers.hermes-${HERMES_INSTANCE}-dash-secure.service=hermes-${HERMES_INSTANCE}-dashboard
-      - traefik.http.services.hermes-${HERMES_INSTANCE}-dashboard.loadbalancer.server.port=9119
       # --- Webapp (port 9120) ---
-      # The Desktop workspace in a browser: chats, sessions, files. Served by the
-      # gateway only once config.yaml in the data folder sets webapp.enabled,
-      # webapp.host 0.0.0.0 and webapp.public_url (https://hermes-${HERMES_INSTANCE}-app.${DOMAIN});
-      # until then this route answers 502. Sign-in is the dashboard's. A signed-in
-      # user can run commands as the agent, so keep it off the internet.
-      - traefik.http.routers.hermes-${HERMES_INSTANCE}-app.entrypoints=http
-      - traefik.http.routers.hermes-${HERMES_INSTANCE}-app.rule=Host(`hermes-${HERMES_INSTANCE}-app.${DOMAIN}`)
-      - traefik.http.routers.hermes-${HERMES_INSTANCE}-app.service=hermes-${HERMES_INSTANCE}-webapp
-      - traefik.http.routers.hermes-${HERMES_INSTANCE}-app-secure.entrypoints=https
-      - traefik.http.routers.hermes-${HERMES_INSTANCE}-app-secure.rule=Host(`hermes-${HERMES_INSTANCE}-app.${DOMAIN}`)
-      - traefik.http.routers.hermes-${HERMES_INSTANCE}-app-secure.tls=true
-      - traefik.http.routers.hermes-${HERMES_INSTANCE}-app-secure.tls.certresolver=cloudflare
-      - traefik.http.routers.hermes-${HERMES_INSTANCE}-app-secure.service=hermes-${HERMES_INSTANCE}-webapp
+      # The Desktop workspace in a browser: chats, sessions, files, settings.
+      # Served by the gateway only once config.yaml in the data folder sets
+      # webapp.enabled, webapp.host 0.0.0.0 and webapp.public_url
+      # (https://hermes-${HERMES_INSTANCE}.${DOMAIN}); until then this route
+      # answers 502. A signed-in user can run commands as the agent, so keep it
+      # off the internet.
+      - traefik.http.routers.hermes-${HERMES_INSTANCE}.entrypoints=http
+      - traefik.http.routers.hermes-${HERMES_INSTANCE}.rule=Host(`hermes-${HERMES_INSTANCE}.${DOMAIN}`)
+      - traefik.http.routers.hermes-${HERMES_INSTANCE}.service=hermes-${HERMES_INSTANCE}-webapp
+      - traefik.http.routers.hermes-${HERMES_INSTANCE}-secure.entrypoints=https
+      - traefik.http.routers.hermes-${HERMES_INSTANCE}-secure.rule=Host(`hermes-${HERMES_INSTANCE}.${DOMAIN}`)
+      - traefik.http.routers.hermes-${HERMES_INSTANCE}-secure.tls=true
+      - traefik.http.routers.hermes-${HERMES_INSTANCE}-secure.tls.certresolver=cloudflare
+      - traefik.http.routers.hermes-${HERMES_INSTANCE}-secure.service=hermes-${HERMES_INSTANCE}-webapp
       - traefik.http.services.hermes-${HERMES_INSTANCE}-webapp.loadbalancer.server.port=9120
       # --- gateway API (port 8642) — DISABLED for now ---
       # The gateway API is the machine-to-machine HTTP control plane: how OTHER
       # software drives the agent (POST tasks/messages, wire up another service,
-      # automation scripts). It is NOT needed for the dashboard or the Telegram
+      # automation scripts). It is NOT needed for the Webapp or the Telegram
       # bot — the bot talks to Telegram over outbound connections, so nothing
       # reaches the agent through this port. Left disabled to avoid exposing an
       # unauthenticated surface.
