@@ -1,0 +1,59 @@
+---
+# Traefik for a small host without the Docker provider: host network, routes
+# only from files in ${WORKDIR}/config, no Docker socket, HTTPS only. For
+# apps that listen on the host itself (host network or a published port).
+# Certificates come from Let's Encrypt by Cloudflare's DNS challenge, as in
+# networking/traefik.
+configs:
+  traefik-static:
+    content: |
+      global:
+        checkNewVersion: false
+        sendAnonymousUsage: false
+
+      log:
+        level: INFO
+
+      entryPoints:
+        https:
+          address: ":${TRAEFIK_HTTPS_PORT:-443}"
+          transport:
+            respondingTimeouts:
+              readTimeout: 0s
+
+      certificatesResolvers:
+        cloudflare:
+          acme:
+            email: ${CF_API_EMAIL:?Set the CF_API_EMAIL environment variable in your .env file.}
+            storage: /etc/traefik/certs/cloudflare-acme.json
+            dnsChallenge:
+              provider: cloudflare
+              resolvers:
+                - 1.1.1.1:53
+                - 1.0.0.1:53
+
+      providers:
+        file:
+          directory: /etc/traefik/config
+          watch: true
+
+services:
+  traefik:
+    image: traefik:v3.7.16@sha256:1336e85aaed293bd63d005086e0dd013b04078b26aaeb1c18b26a2f928af7e65
+    container_name: traefik
+    network_mode: host
+    environment:
+      CF_DNS_API_TOKEN: '${CF_DNS_API_TOKEN:?Set the CF_DNS_API_TOKEN environment variable in your .env file.}'
+      # Go's own soft memory limit: it holds without the kernel's memory
+      # cgroup, which a Docker memory limit needs (off on some Raspberry Pis).
+      GOMEMLIMIT: '${TRAEFIK_GOMEMLIMIT:-48MiB}'
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - ${WORKDIR:?Set WORKDIR in .env}/certs:/etc/traefik/certs
+      - ${WORKDIR:?Set WORKDIR in .env}/config:/etc/traefik/config:ro
+    configs:
+      - source: traefik-static
+        target: /etc/traefik/traefik.yml
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped

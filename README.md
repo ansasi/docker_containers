@@ -38,6 +38,7 @@ is maintained:
 | [Pi-hole and dnsproxy](docker-apps/networking/pihole) | Used & maintained |
 | [Technitium](docker-apps/networking/technitium) | Maintained only |
 | [Traefik](docker-apps/networking/traefik) | Used & maintained |
+| [Traefik (file provider)](docker-apps/networking/traefik-file) | Maintained only |
 | [UpSnap](docker-apps/networking/upsnap) | Used & maintained |
 | [Vaultwarden](docker-apps/security/vaultwarden) | Maintained only |
 | [Immich](docker-apps/storage/immich) | Maintained only |
