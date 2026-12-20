@@ -1,7 +1,7 @@
 services:
   audiobookshelf:
     # The same image as ghcr.io/advplyr/audiobookshelf; Docker Hub gives Renovate release dates.
-    image: advplyr/audiobookshelf:2.38.0
+    image: advplyr/audiobookshelf:2.39.0
     restart: unless-stopped
     ports:
       - 13378:80 # remove if you're using a proxy
