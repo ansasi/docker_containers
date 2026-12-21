@@ -1,7 +1,8 @@
 ---
 # Traefik for a small host without the Docker provider: host network, routes
-# only from files in ${WORKDIR}/config, no Docker socket, HTTPS only. For
-# apps that listen on the host itself (host network or a published port).
+# only from files in ${WORKDIR}/config, no Docker socket. Apps are served by
+# HTTPS only; plain HTTP is just redirected to it. For apps that listen on the
+# host itself (host network or a published port).
 # Certificates come from Let's Encrypt by Cloudflare's DNS challenge, as in
 # networking/traefik.
 configs:
@@ -15,6 +16,15 @@ configs:
         level: INFO
 
       entryPoints:
+        # Only redirects to HTTPS. On the host alone by default, so another app
+        # can keep port 80; TRAEFIK_HTTP_LISTEN=:80 opens it to the network.
+        http:
+          address: "${TRAEFIK_HTTP_LISTEN:-127.0.0.1:8880}"
+          http:
+            redirections:
+              entryPoint:
+                to: https
+                scheme: https
         https:
           address: ":${TRAEFIK_HTTPS_PORT:-443}"
           transport:
@@ -42,6 +52,11 @@ services:
     image: traefik:v3.8.1@sha256:e7db1d52872c35deece0a5094549bd49ff8f63f940b88b92b9fc6a48a80c729a
     container_name: traefik
     network_mode: host
+    # Compose does not recreate the container when only the inline config above
+    # changes; the ports are repeated here so that a change to them does.
+    labels:
+      traefik-file.http-listen: '${TRAEFIK_HTTP_LISTEN:-127.0.0.1:8880}'
+      traefik-file.https-port: '${TRAEFIK_HTTPS_PORT:-443}'
     environment:
       CF_DNS_API_TOKEN: '${CF_DNS_API_TOKEN:?Set the CF_DNS_API_TOKEN environment variable in your .env file.}'
       # Go's own soft memory limit: it holds without the kernel's memory

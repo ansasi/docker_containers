@@ -8,9 +8,12 @@ host itself, such as a Raspberry Pi running Pi-hole and UpSnap. Unlike
   files in `${WORKDIR}/config` (Traefik's
   [file provider](https://doc.traefik.io/traefik/providers/file/)), which
   Traefik reloads when they change.
-- **Host network, HTTPS only.** It listens on `TRAEFIK_HTTPS_PORT` (443 by
-  default) and nothing else, so another app can keep port 80. Backends are
-  reached on the host, for example `http://127.0.0.1:8090`.
+- **Host network, apps by HTTPS only.** It serves them on `TRAEFIK_HTTPS_PORT`
+  (443 by default). Backends are reached on the host, for example
+  `http://127.0.0.1:8090`.
+- **Plain HTTP only redirects.** `TRAEFIK_HTTP_LISTEN` answers every request
+  with a redirect to `https://`. By default it is `127.0.0.1:8880`, out of the
+  way, so another app can keep port 80; set `:80` once that port is free.
 - **No dashboard.** The API is off.
 - **A memory cap that works without cgroups.** `GOMEMLIMIT` (48 MiB by
   default, `TRAEFIK_GOMEMLIMIT`) is Go's own soft limit: the runtime collects
@@ -25,6 +28,7 @@ host itself, such as a Raspberry Pi running Pi-hole and UpSnap. Unlike
 | `CF_DNS_API_TOKEN` | yes | Cloudflare API token with *Zone → DNS → Edit* on the zone |
 | `CF_API_EMAIL` | yes | Email for the Let's Encrypt account |
 | `TRAEFIK_HTTPS_PORT` | no | Port to listen on, default `443` |
+| `TRAEFIK_HTTP_LISTEN` | no | Address and port of the redirect to HTTPS, default `127.0.0.1:8880`; `:80` for the whole network |
 | `TRAEFIK_GOMEMLIMIT` | no | Go soft memory limit, default `48MiB` |
 
 ## A route file
@@ -51,4 +55,6 @@ http:
           - url: http://127.0.0.1:8090
 ```
 
-Then `docker compose config` and `docker compose up -d`.
+Then `docker compose config` and `docker compose up -d`. After an edit to the
+static config inside `docker-compose.yaml`, add `--force-recreate`: Compose
+does not notice a change there by itself (a changed port variable it does).
