@@ -311,7 +311,7 @@ services:
 
   # Bazarr - Library Manager for Subtitle management
   bazarr:
-    image: linuxserver/bazarr:1.6.2
+    image: linuxserver/bazarr:1.6.3
     container_name: bazarr
     restart: unless-stopped
     environment:
@@ -343,7 +343,7 @@ services:
       - traefik.http.services.bazarr.loadbalancer.server.port=6767
     
   bazarr-anime:
-    image: linuxserver/bazarr:1.6.2
+    image: linuxserver/bazarr:1.6.3
     container_name: bazarr-anime
     restart: unless-stopped
     environment:
