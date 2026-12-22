@@ -38,8 +38,10 @@ services:
       - "53:53/tcp"
       - "53:53/udp"
       # - "67:67/udp" DHCP - uncomment if using it
-      # Pi-hole web interface (no Traefik on this host).
-      - "80:80/tcp" # TODO: Comment it if Traefik is used
+      # Pi-hole's web interface and API: port 80 on every address by default.
+      # PIHOLE_WEB_LISTEN=127.0.0.1:8080 keeps it on the host only, behind a
+      # local proxy such as networking/traefik-file.
+      - "${PIHOLE_WEB_LISTEN:-80}:80/tcp"
     networks:
       pihole_internal:
         ipv4_address: 172.30.9.3
