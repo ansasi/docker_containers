@@ -24,7 +24,7 @@ networks:
 services:
   hermes:
     container_name: hermes-${HERMES_INSTANCE}
-    image: nousresearch/hermes-agent:v1.0.7@sha256:23c880e74ba785f7a6a39455a712bf2a1d4c798d63aa29034919a1464383c68f
+    image: nousresearch/hermes-agent:v1.1.1@sha256:ddd4943cdf27b97202d3d045490bc4413cddfffd7d91ba7b04f06964b977ec6f
     command: gateway run
     environment:
       # The Webapp's sign-in (Hermes keeps the dashboard's variable names).
