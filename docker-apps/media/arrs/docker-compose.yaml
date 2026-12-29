@@ -74,7 +74,7 @@ services:
 
   # Prowlarr - Indexer manager for all your media content
   prowlarr:
-    image: linuxserver/prowlarr:3.1.0
+    image: linuxserver/prowlarr:3.2.1
     container_name: prowlarr
     restart: unless-stopped
     environment:
